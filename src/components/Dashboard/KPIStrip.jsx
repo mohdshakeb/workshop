@@ -1,11 +1,11 @@
 import { TrendingUp, Clock, CheckCircle, Wrench } from 'lucide-react'
 import useStore from '../../store/useStore'
-import ProgressRing from '../shared/ProgressRing'
 
 export default function KPIStrip() {
   const jobs = useStore((s) => s.jobs)
 
   const activeJobs = jobs.filter((j) => j.currentStage < 14).length
+  const totalJobs = jobs.length
   const avgTat = jobs.length > 0
     ? (jobs.reduce((sum, j) => sum + j.tatDays, 0) / jobs.length).toFixed(1)
     : 0
@@ -18,7 +18,7 @@ export default function KPIStrip() {
     {
       label: 'Active Jobs',
       value: activeJobs,
-      target: null,
+      target: `Total this month: ${totalJobs}`,
       icon: Wrench,
       color: 'var(--color-accent)',
       ring: null,
@@ -54,32 +54,42 @@ export default function KPIStrip() {
       {cards.map((card) => (
         <div
           key={card.label}
-          className="bg-card rounded-lg p-4 shadow-sm border border-border flex items-center gap-4"
+          className="bg-card rounded-lg p-4 shadow-sm border border-border"
         >
-          {card.ring != null ? (
-            <div className="relative flex-shrink-0">
-              <ProgressRing value={card.ring} size={52} strokeWidth={4} color={card.color} />
-              <span
-                className="absolute inset-0 flex items-center justify-center text-xs font-mono font-bold"
-                style={{ color: card.color }}
-              >
-                {card.ring}
-              </span>
-            </div>
-          ) : (
-            <div
-              className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
-              style={{ backgroundColor: `${card.color}15` }}
-            >
-              <card.icon size={20} style={{ color: card.color }} />
-            </div>
-          )}
-          <div>
-            <p className="text-2xl font-mono font-bold text-navy">{card.value}</p>
-            <p className="text-xs text-muted font-medium">{card.label}</p>
-            {card.target && (
-              <p className="text-[10px] text-muted/60 mt-0.5">{card.target}</p>
-            )}
+          {/* Header: Label (top left) + Icon (top right) */}
+          <div className="flex items-start justify-between mb-3">
+            <p className="text-xs text-muted font-semibold uppercase tracking-wide">
+              {card.label}
+            </p>
+            <card.icon
+              size={32}
+              className="text-muted/40 flex-shrink-0"
+              strokeWidth={1.5}
+            />
+          </div>
+
+          {/* Body: Count + Progress/Target */}
+          <div className="flex flex-col gap-2">
+            <p className="text-3xl font-mono font-bold text-navy">{card.value}</p>
+
+            {card.ring != null ? (
+              <div className="w-full max-w-[140px]">
+                <div className="h-1.5 bg-muted/20 rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{
+                      width: `${card.ring}%`,
+                      backgroundColor: card.color
+                    }}
+                  />
+                </div>
+                {card.target && (
+                  <p className="text-xs text-muted/80 mt-1">{card.target}</p>
+                )}
+              </div>
+            ) : card.target ? (
+              <p className="text-xs text-muted/80">{card.target}</p>
+            ) : null}
           </div>
         </div>
       ))}
