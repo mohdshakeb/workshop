@@ -143,6 +143,53 @@ const useStore = create(immer((set, get) => ({
     return newId
   },
 
+  approveForm: (jobId, stageId) => {
+    const now = new Date().toISOString()
+    let wasOnHold = false
+    set((state) => {
+      const job = state.jobs.find(j => j.id === jobId)
+      if (!job) return
+      const stage = job.stages.find(s => s.id === stageId)
+      if (!stage) return
+      wasOnHold = stage.formStatus === 'on-hold'
+      stage.formStatus = 'approved'
+      stage.holdReason = null
+      job.auditLog.push({
+        type: 'approval',
+        action: wasOnHold
+          ? `${stage.name} form released from hold and marked completed`
+          : `${stage.name} form approved`,
+        user: 'Workshop Admin',
+        role: 'Admin',
+        timestamp: now,
+      })
+    })
+    get().addToast({
+      type: 'success',
+      message: wasOnHold ? 'Form marked as completed' : 'Form approved successfully',
+    })
+  },
+
+  holdForm: (jobId, stageId, reason) => {
+    const now = new Date().toISOString()
+    set((state) => {
+      const job = state.jobs.find(j => j.id === jobId)
+      if (!job) return
+      const stage = job.stages.find(s => s.id === stageId)
+      if (!stage) return
+      stage.formStatus = 'on-hold'
+      stage.holdReason = reason
+      job.auditLog.push({
+        type: 'system',
+        action: `${stage.name} form placed on hold: ${reason}`,
+        user: 'Workshop Admin',
+        role: 'Admin',
+        timestamp: now,
+      })
+    })
+    get().addToast({ type: 'warning', message: 'Form placed on hold' })
+  },
+
   toggleSidebar: () => set((state) => {
     state.isSidebarOpen = !state.isSidebarOpen
   }),

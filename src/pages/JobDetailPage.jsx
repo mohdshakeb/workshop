@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { useState, useMemo } from 'react'
+import { useParams, Link, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, AlertCircle } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import useStore from '../store/useStore'
 import JobHeader from '../components/JobDetail/JobHeader'
@@ -19,8 +19,20 @@ const TABS = [
 
 export default function JobDetailPage() {
   const { id } = useParams()
+  const [searchParams] = useSearchParams()
   const job = useStore((s) => s.jobs.find((j) => j.id === id))
-  const [activeTab, setActiveTab] = useState('timeline')
+
+  const initialTab = searchParams.get('tab') || 'timeline'
+  const [activeTab, setActiveTab] = useState(
+    TABS.some((t) => t.id === initialTab) ? initialTab : 'timeline'
+  )
+
+  const pendingStages = useMemo(() => {
+    if (!job) return []
+    return job.stages.filter(
+      (s) => s.formStatus === 'pending' || s.formStatus === 'on-hold'
+    )
+  }, [job])
 
   if (!job) {
     return (
@@ -47,6 +59,25 @@ export default function JobDetailPage() {
       <JobHeader job={job} />
       <StageProgressBar stages={job.stages} />
 
+      {/* Approval alert banner */}
+      {pendingStages.length > 0 && activeTab !== 'forms' && (
+        <button
+          onClick={() => setActiveTab('forms')}
+          className="w-full flex items-center gap-3 bg-warning/10 border border-warning/20 rounded-lg px-4 py-3 mb-4 text-left hover:bg-warning/15 transition-colors"
+        >
+          <AlertCircle size={18} className="text-warning flex-shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-navy">
+              {pendingStages.length === 1 ? '1 form needs attention' : `${pendingStages.length} forms need attention`}
+            </p>
+            <p className="text-xs text-muted mt-0.5">
+              {pendingStages.map((s) => s.name).join(', ')} — {pendingStages.some((s) => s.formStatus === 'on-hold') ? 'on hold' : 'pending approval'}
+            </p>
+          </div>
+          <span className="text-xs font-medium text-warning whitespace-nowrap">Review →</span>
+        </button>
+      )}
+
       {/* Tab bar */}
       <div className="flex gap-1 bg-card border border-border rounded-lg p-1 mb-4 overflow-x-auto">
         {TABS.map((tab) => (
@@ -59,7 +90,12 @@ export default function JobDetailPage() {
                 : 'text-muted hover:text-navy'
             }`}
           >
-            {tab.label}
+            <span className="relative z-10 flex items-center gap-1.5">
+              {tab.label}
+              {tab.id === 'forms' && pendingStages.length > 0 && (
+                <span className="w-2 h-2 rounded-full bg-warning" />
+              )}
+            </span>
             {activeTab === tab.id && (
               <motion.div
                 layoutId="activeTab"

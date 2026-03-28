@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { PlusCircle, ChevronUp, ChevronDown } from 'lucide-react'
+import { PlusCircle, ChevronUp, ChevronDown, AlertCircle } from 'lucide-react'
 import useStore from '../store/useStore'
 import { STAGES, PHASES } from '../data/constants'
 import StatusBadge from '../components/shared/StatusBadge'
@@ -152,13 +152,23 @@ export default function AllJobsPage() {
           <tbody>
             {filteredJobs.map((job) => {
               const stageName = STAGES.find((s) => s.id === job.currentStage)?.name || '—'
+              const needsApproval = job.stages.some(
+                (s) => s.formStatus === 'pending' || s.formStatus === 'on-hold'
+              )
               return (
                 <tr
                   key={job.id}
-                  onClick={() => navigate(`/jobs/${job.id}`)}
+                  onClick={() => navigate(needsApproval ? `/jobs/${job.id}?tab=forms` : `/jobs/${job.id}`)}
                   className="border-b border-border last:border-0 hover:bg-bg/50 cursor-pointer transition-colors"
                 >
-                  <td className="px-4 py-3 font-mono text-xs font-bold text-navy">{job.id}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-xs font-bold text-navy">{job.id}</span>
+                      {needsApproval && (
+                        <AlertCircle size={13} className="text-warning" />
+                      )}
+                    </div>
+                  </td>
                   <td className="px-4 py-3">
                     <span className="text-navy">{job.componentType}</span>
                     <span className="text-muted ml-1.5 text-xs">— {job.machineModel}</span>
@@ -200,14 +210,22 @@ export default function AllJobsPage() {
       <div className="md:hidden space-y-2">
         {filteredJobs.map((job) => {
           const stageName = STAGES.find((s) => s.id === job.currentStage)?.name || '—'
+          const needsApproval = job.stages.some(
+            (s) => s.formStatus === 'pending' || s.formStatus === 'on-hold'
+          )
           return (
             <div
               key={job.id}
-              onClick={() => navigate(`/jobs/${job.id}`)}
-              className="bg-card border border-border rounded-lg p-3 cursor-pointer active:bg-bg/50 transition-colors"
+              onClick={() => navigate(needsApproval ? `/jobs/${job.id}?tab=forms` : `/jobs/${job.id}`)}
+              className={`bg-card border rounded-lg p-3 cursor-pointer active:bg-bg/50 transition-colors ${
+                needsApproval ? 'border-warning/40' : 'border-border'
+              }`}
             >
               <div className="flex items-center justify-between mb-1.5">
-                <span className="font-mono text-xs font-bold text-navy">{job.id}</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono text-xs font-bold text-navy">{job.id}</span>
+                  {needsApproval && <AlertCircle size={12} className="text-warning" />}
+                </div>
                 <StatusBadge status={job.slaStatus} size="xs" />
               </div>
               <p className="text-sm text-navy">{job.componentType} — {job.machineModel}</p>

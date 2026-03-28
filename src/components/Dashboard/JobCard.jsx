@@ -1,8 +1,7 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { User } from 'lucide-react'
+import { User, AlertCircle } from 'lucide-react'
 import StatusBadge from '../shared/StatusBadge'
-import { timeAgo } from '../../utils/time'
 
 export default function JobCard({ job }) {
   const currentStage = job.stages.find((s) => s.id === job.currentStage)
@@ -10,13 +9,19 @@ export default function JobCard({ job }) {
     ? Math.max(0, Math.round((Date.now() - new Date(currentStage.startedAt).getTime()) / 86400000))
     : 0
 
+  const needsApproval = job.stages.some(
+    (s) => s.formStatus === 'pending' || s.formStatus === 'on-hold'
+  )
+
   return (
-    <Link to={`/jobs/${job.id}`}>
+    <Link to={needsApproval ? `/jobs/${job.id}?tab=forms` : `/jobs/${job.id}`}>
       <motion.div
         layout
         whileHover={{ y: -2 }}
         transition={{ duration: 0.15 }}
-        className="bg-card rounded-lg p-3 shadow-sm border border-border hover:border-accent/30 cursor-pointer transition-colors mb-2"
+        className={`bg-card rounded-lg p-3 shadow-sm border cursor-pointer transition-colors mb-2 ${
+          needsApproval ? 'border-warning/40 hover:border-warning/60' : 'border-border hover:border-accent/30'
+        }`}
       >
         {/* Job ID + SLA */}
         <div className="flex items-center justify-between mb-1.5">
@@ -31,6 +36,14 @@ export default function JobCard({ job }) {
 
         {/* Customer */}
         <p className="text-xs font-medium text-navy mt-1 truncate">{job.customerName}</p>
+
+        {/* Approval needed badge */}
+        {needsApproval && (
+          <div className="flex items-center gap-1 mt-1.5 text-[10px] font-medium text-warning">
+            <AlertCircle size={11} />
+            <span>Form approval needed</span>
+          </div>
+        )}
 
         {/* Footer: technician + days */}
         <div className="flex items-center justify-between mt-2 pt-2 border-t border-border">

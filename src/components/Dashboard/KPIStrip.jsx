@@ -69,11 +69,10 @@ export default function KPIStrip() {
           </div>
 
           {/* Body: Count + Progress/Target */}
-          <div className="flex flex-col gap-2">
-            <p className="text-3xl font-mono font-bold text-navy">{card.value}</p>
-
-            {card.ring != null ? (
-              <div className="w-full max-w-[140px]">
+          {card.ring != null ? (
+            <div className="flex flex-col md:flex-row md:items-baseline md:gap-3">
+              <p className="text-3xl font-mono font-bold text-navy">{card.value}</p>
+              <div className="w-full md:flex-1 md:max-w-[140px] mt-2 md:mt-0">
                 <div className="h-1.5 bg-muted/20 rounded-full overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all duration-300"
@@ -87,10 +86,15 @@ export default function KPIStrip() {
                   <p className="text-xs text-muted/80 mt-1">{card.target}</p>
                 )}
               </div>
-            ) : card.target ? (
-              <p className="text-xs text-muted/80">{card.target}</p>
-            ) : null}
-          </div>
+            </div>
+          ) : (
+            <div className="flex flex-col md:flex-row md:items-baseline md:justify-between md:gap-2">
+              <p className="text-3xl font-mono font-bold text-navy">{card.value}</p>
+              {card.target && (
+                <p className="text-xs text-muted/80 mt-1 md:mt-0">{card.target}</p>
+              )}
+            </div>
+          )}
         </div>
       ))}
     </div>

@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import useStore from '../../store/useStore'
 import StatusBadge from '../shared/StatusBadge'
-import { timeAgo, formatShortDate } from '../../utils/time'
+import { timeAgo, formatShortDate, formatDuration } from '../../utils/time'
 
 const AUDIT_ICONS = {
   'stage-start': PlayCircle,
@@ -95,6 +95,16 @@ export default function TimelineTab({ job }) {
             const colorClass = AUDIT_COLORS[entry.type] || 'text-muted'
             const isStageEntry = entry.type === 'stage-start' || entry.type === 'stage-complete'
 
+            // Calculate duration for stage-complete entries
+            let duration = null
+            if (entry.type === 'stage-complete') {
+              const stageName = entry.action.replace('Stage completed: ', '')
+              const matchedStage = job.stages.find(s => s.name === stageName)
+              if (matchedStage?.startedAt && matchedStage?.completedAt) {
+                duration = formatDuration(matchedStage.startedAt, matchedStage.completedAt)
+              }
+            }
+
             return (
               <div
                 key={i}
@@ -126,6 +136,11 @@ export default function TimelineTab({ job }) {
                     <span className="text-[10px] text-muted" title={formatShortDate(entry.timestamp)}>
                       {timeAgo(entry.timestamp)}
                     </span>
+                    {duration && (
+                      <span className="text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded">
+                        {duration}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
